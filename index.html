@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuestFlow — Habit RPG</title>
+  <style>
+    /* ===== CSS-ПЕРЕМЕННЫЕ В СТИЛЕ ПРЕДЫДУЩИХ РАБОТ (сине-бирюзовая палитра) ===== */
+    :root {
+      --bg-primary: #f6f9fc;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-light: #06b6d4;
+      --accent-gradient: linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #06b6d4 100%);
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --border: #e2e8f0;
+      --shadow: 0 10px 30px rgba(37, 99, 235, 0.08);
+      --icon-bg: #eff6ff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-primary: #0b1120;
+        --bg-secondary: #111827;
+        --bg-card: #1e293b;
+        --bg-input: #0f172a;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-light: #2563eb;
+        --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #3b82f6 55%, #06b6d4 100%);
+        --success: #34d399;
+        --success-bg: rgba(16, 185, 129, 0.14);
+        --danger: #fb7185;
+        --danger-bg: rgba(244, 63, 94, 0.14);
+        --warn: #fbbf24;
+        --warn-bg: rgba(245, 158, 11, 0.14);
+        --border: #334155;
+        --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        --icon-bg: #1e3a5f;
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0b1120;
+      --bg-secondary: #111827;
+      --bg-card: #1e293b;
+      --bg-input: #0f172a;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-light: #2563eb;
+      --accent-gradient: linear-gradient(135deg, #38bdf8 0%, #3b82f6 55%, #06b6d4 100%);
+      --success: #34d399;
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --danger: #fb7185;
+      --danger-bg: rgba(244, 63, 94, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --border: #334155;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+      --icon-bg: #1e3a5f;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      padding: 24px 16px 48px;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* ===== ШАПКА ===== */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 800;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .brand-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .theme-toggle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      transition: transform 0.2s, border-color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.08);
+      border-color: var(--accent);
+    }
+
+    /* ===== КАРТОЧКА ПРОГРЕССА (XP, LEVEL, СТАТИСТИКА PRO) ===== */
+    .stats-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: var(--accent-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-gradient);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* ===== УВЕДОМЛЕНИЯ (ОШИБКИ / ХРАНИЛИЩЕ) ===== */
+    .notice {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .notice.show {
+      display: block;
+    }
+
+    .notice.error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .notice.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid var(--warn);
+    }
+
+    /* ===== ФОРМА ДОБАВЛЕНИЯ ===== */
+    .add-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    .add-input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .add-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent-gradient);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .form-hint {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== ПАНЕЛЬ ФИЛЬТРОВ (PRO) ===== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .filter-btn.active {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .list-summary {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== СПИСОК ПРИВЫЧЕК ===== */
+    .habit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .habit-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .habit-item:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .habit-item.done {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .habit-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .habit-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .habit-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .habit-item.done .habit-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .habit-reward {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--icon-bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .habit-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-action {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-toggle:hover {
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .habit-item.done .btn-toggle {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-edit:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-delete:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .add-form {
+        flex-direction: column;
+      }
+
+      .habit-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .habit-actions {
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- ШАПКА -->
+    <header class="header">
+      <div class="brand">
+        <h1 class="brand-title">QuestFlow — Habit RPG</h1>
+        <p class="brand-sub">Выполняй привычки, копи XP и повышай уровень</p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" aria-label="Переключить тему">💻</button>
+    </header>
+
+    <!-- КАРТОЧКА УРОВНЯ, XP И СТАТИСТИКИ (PRO) -->
+    <section class="stats-card" aria-label="Прогресс игрока">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Уровень</div>
+          <div class="stat-value" id="levelDisplay">Level 1</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Опыт (XP)</div>
+          <div class="stat-value" id="xpDisplay">0 XP</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Выполнено</div>
+          <div class="stat-value" id="completionStat">0%</div>
+        </div>
+      </div>
+
+      <div class="progress-header">
+        <span id="progressText">До следующего уровня: 0 / 100 XP</span>
+        <span id="countText">0 из 0 привычек</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <!-- УВЕДОМЛЕНИЯ ОБ ОШИБКАХ ВВОДА И ХРАНИЛИЩА -->
+    <div id="inputNotice" class="notice error" role="alert"></div>
+    <div id="storageNotice" class="notice warn" role="status"></div>
+
+    <!-- ФОРМА ДОБАВЛЕНИЯ ПРИВЫЧКИ -->
+    <section class="add-card">
+      <form id="habitForm" class="add-form" novalidate>
+        <input
+          type="text"
+          id="habitInput"
+          class="add-input"
+          placeholder="Новая привычка (например: Выпить воду)..."
+          maxlength="80"
+          autocomplete="off"
+        >
+        <button type="submit" id="addBtn" class="btn-primary">Добавить</button>
+      </form>
+      <p class="form-hint">Название: от 1 до 80 символов. Награда за выполнение: +10 XP.</p>
+    </section>
+
+    <!-- ФИЛЬТРЫ (PRO) -->
+    <div class="toolbar">
+      <div class="filter-group" id="filterGroup" role="group" aria-label="Фильтр привычек">
+        <button type="button" class="filter-btn active" data-filter="all">Все</button>
+        <button type="button" class="filter-btn" data-filter="todo">Невыполненные</button>
+        <button type="button" class="filter-btn" data-filter="done">Выполненные</button>
+      </div>
+      <span class="list-summary" id="filterInfo">Показаны все записи</span>
+    </div>
+
+    <!-- СПИСОК ПРИВЫЧЕК -->
+    <ul id="habitList" class="habit-list"></ul>
+    <div id="emptyState" class="empty-state" style="display: none;"></div>
+
+    <footer class="footer">
+      Практическая работа №3 • Константинов Константин • HTML, CSS, JavaScript + localStorage
+    </footer>
+  </main>
+
+  <script>
+    // ===== СОСТОЯНИЕ ПРИЛОЖЕНИЯ =====
+    let habits = [];
+    let xp = 0;
+    let currentFilter = 'all'; // 'all' | 'todo' | 'done' (Pro)
+    let idSeq = 0;
+
+    // ===== ЭЛЕМЕНТЫ DOM =====
+    const levelDisplay = document.getElementById('levelDisplay');
+    const xpDisplay = document.getElementById('xpDisplay');
+    const completionStat = document.getElementById('completionStat');
+    const progressText = document.getElementById('progressText');
+    const countText = document.getElementById('countText');
+    const progressFill = document.getElementById('progressFill');
+    const inputNotice = document.getElementById('inputNotice');
+    const storageNotice = document.getElementById('storageNotice');
+    const habitForm = document.getElementById('habitForm');
+    const habitInput = document.getElementById('habitInput');
+    const habitList = document.getElementById('habitList');
+    const emptyState = document.getElementById('emptyState');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const filterInfo = document.getElementById('filterInfo');
+    const themeToggle = document.getElementById('themeToggle');
+
+    // ===== ПОМОЩНИКИ УВЕДОМЛЕНИЙ =====
+    function showInputError(message) {
+      if (!message) {
+        inputNotice.textContent = '';
+        inputNotice.classList.remove('show');
+        return;
+      }
+      inputNotice.textContent = message;
+      inputNotice.classList.add('show');
+    }
+
+    function showStorageWarning(message) {
+      if (!message) {
+        storageNotice.textContent = '';
+        storageNotice.classList.remove('show');
+        return;
+      }
+      storageNotice.textContent = message;
+      storageNotice.classList.add('show');
+    }
+
+    // ===== УНИКАЛЬНЫЙ ID (ДАЖЕ ПРИ БЫСТРОМ ДОБАВЛЕНИИ) =====
+    function generateUniqueId() {
+      idSeq += 1;
+      return Date.now() * 1000 + idSeq;
+    }
+
+    // ===== ОБЯЗАТЕЛЬНАЯ ФОРМУЛА УРОВНЯ =====
+    function getLevel() {
+      return 1 + Math.floor(xp / 100);
+    }
+
+    // ===== ПОДСЧЁТ ОЖИДАЕМОГО XP ИЗ СПИСКА (ПРОВЕРКА СОГЛАСОВАННОСТИ) =====
+    function calculateXpFromHabits(list) {
+      return list.reduce(function (sum, habit) {
+        return habit.done ? sum + habit.xp : sum;
+      }, 0);
+    }
+
+    // ===== ВАЛИДАЦИЯ ОДНОЙ ПРИВЫЧКИ ПРИ ЗАГРУЗКЕ =====
+    function isValidHabit(item) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+      const validId = typeof item.id === 'number' || typeof item.id === 'string';
+      const validTitle = typeof item.title === 'string' && item.title.trim().length >= 1 && item.title.trim().length <= 80;
+      const validXp = typeof item.xp === 'number' && Number.isFinite(item.xp) && item.xp > 0;
+      const validDone = typeof item.done === 'boolean';
+      return validId && validTitle && validXp && validDone;
+    }
+
+    // ===== ЗАГРУЗКА ПРИВЫЧЕК ИЗ LOCALSTORAGE =====
+    function loadHabits() {
+      try {
+        const raw = localStorage.getItem('habits');
+        if (raw === null) {
+          return [];
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || !parsed.every(isValidHabit)) {
+          throw new Error('Некорректная структура данных в habits');
+        }
+        return parsed.map(function (item) {
+          return {
+            id: item.id,
+            title: item.title.trim(),
+            xp: item.xp,
+            done: item.done
+          };
+        });
+      } catch (err) {
+        // Сохраняем повреждённую строку в habits_backup без вызова localStorage.clear()
+        try {
+          const brokenRaw = localStorage.getItem('habits');
+          if (brokenRaw !== null) {
+            localStorage.setItem('habits_backup', brokenRaw);
+          }
+          showStorageWarning('Данные в localStorage повреждены. Исходная строка сохранена в habits_backup, список начат заново.');
+        } catch (storageErr) {
+          showStorageWarning('Хранилище localStorage недоступно. Изменения останутся только в памяти.');
+        }
+        return [];
+      }
+    }
+
+    // ===== ЗАГРУЗКА И ПРОВЕРКА XP =====
+    function loadXp() {
+      const expectedXp = calculateXpFromHabits(habits);
+      try {
+        const rawXp = localStorage.getItem('xp');
+        if (rawXp === null) {
+          return expectedXp;
+        }
+        const parsedXp = Number(rawXp);
+        if (!Number.isFinite(parsedXp) || parsedXp < 0 || parsedXp !== expectedXp) {
+          // Восстанавливаем XP по сумме выполненных привычек
+          return expectedXp;
+        }
+        return parsedXp;
+      } catch (err) {
+        showStorageWarning('Не удалось прочитать XP из localStorage. Значение восстановлено из списка.');
+        return expectedXp;
+      }
+    }
+
+    // ===== СОХРАНЕНИЕ В LOCALSTORAGE =====
+    function saveData() {
+      try {
+        localStorage.setItem('habits', JSON.stringify(habits));
+        localStorage.setItem('xp', String(xp));
+      } catch (err) {
+        showStorageWarning('Не удалось сохранить данные в localStorage. Изменения остаются только в памяти.');
+      }
+    }
+
+    // ===== CRUD: CREATE =====
+    function addHabit(title) {
+      const trimmed = String(title || '').trim();
+      if (trimmed.length < 1 || trimmed.length > 80) {
+        showInputError('Введите название привычки (от 1 до 80 символов, не только пробелы).');
+        return false;
+      }
+      showInputError('');
+
+      const newHabit = {
+        id: generateUniqueId(),
+        title: trimmed,
+        xp: 10,
+        done: false
+      };
+
+      habits.push(newHabit);
+      saveData();
+      renderHabits();
+      return true;
+    }
+
+    // ===== CRUD: UPDATE (ПЕРЕКЛЮЧЕНИЕ ВЫПОЛНЕНИЯ) =====
+    function toggleHabit(id) {
+      const habit = habits.find(function (item) {
+        return item.id === id;
+      });
+      if (!habit) return;
+
+      if (habit.done) {
+        habit.done = false;
+        xp = Math.max(0, xp - habit.xp);
+      } else {
+        habit.done = true;
+        xp += habit.xp;
+      }
+
+      saveData();
+      renderHabits();
+    }
+
+    // ===== CRUD: UPDATE (РЕДАКТИРОВАНИЕ НАЗВАНИЯ — PRO) =====
+    function editHabit(id) {
+      const habit = habits.find(function (item) {
+        return item.id === id;
+      });
+      if (!habit) return;
+
+      const nextTitle = prompt('Изменить название привычки (1–80 символов):', habit.title);
+      if (nextTitle === null) return; // Отмена
+
+      const trimmed = nextTitle.trim();
+      if (trimmed.length < 1 || trimmed.length > 80) {
+        showInputError('Новое название должно содержать от 1 до 80 символов (не только пробелы).');
+        return;
+      }
+
+      showInputError('');
+      habit.title = trimmed;
+      saveData();
+      renderHabits();
+    }
+
+    // ===== CRUD: DELETE =====
+    function deleteHabit(id) {
+      const habit = habits.find(function (item) {
+        return item.id === id;
+      });
+      if (!habit) return;
+
+      if (habit.done) {
+        xp = Math.max(0, xp - habit.xp);
+      }
+
+      habits = habits.filter(function (item) {
+        return item.id !== id;
+      });
+
+      saveData();
+      renderHabits();
+    }
+
+    // ===== ФИЛЬТРАЦИЯ (PRO) =====
+    function setFilter(filter) {
+      currentFilter = filter;
+      filterButtons.forEach(function (btn) {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderHabits();
+    }
+
+    // ===== CRUD: READ / ОТРИСОВКА ИНТЕРФЕЙСА =====
+    function renderHabits() {
+      // 1. Обновляем Level, XP и прогресс-бар
+      const level = getLevel();
+      const xpInLevel = xp % 100;
+      const totalCount = habits.length;
+      const doneCount = habits.filter(function (h) { return h.done; }).length;
+      const percent = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      levelDisplay.textContent = 'Level ' + level;
+      xpDisplay.textContent = xp + ' XP';
+      completionStat.textContent = percent + '%';
+      progressText.textContent = 'До следующего уровня: ' + xpInLevel + ' / 100 XP';
+      countText.textContent = doneCount + ' из ' + totalCount + ' привычек';
+      progressFill.style.width = xpInLevel + '%';
+
+      // 2. Применяем выбранный фильтр (не изменяя массив habits и localStorage)
+      const visibleHabits = habits.filter(function (habit) {
+        if (currentFilter === 'done') return habit.done;
+        if (currentFilter === 'todo') return !habit.done;
+        return true;
+      });
+
+      if (currentFilter === 'all') {
+        filterInfo.textContent = 'Показаны все записи (' + visibleHabits.length + ')';
+      } else if (currentFilter === 'done') {
+        filterInfo.textContent = 'Выполненные (' + visibleHabits.length + ')';
+      } else {
+        filterInfo.textContent = 'Невыполненные (' + visibleHabits.length + ')';
+      }
+
+      // 3. Отрисовываем список (название строго через textContent)
+      habitList.innerHTML = '';
+
+      if (visibleHabits.length === 0) {
+        emptyState.style.display = 'block';
+        if (totalCount === 0) {
+          emptyState.textContent = 'Список пока пуст. Добавьте первую привычку выше, чтобы начать получать XP!';
+        } else {
+          emptyState.textContent = 'В этой категории пока нет привычек. Переключите фильтр на «Все».';
+        }
+        return;
+      }
+
+      emptyState.style.display = 'none';
+
+      visibleHabits.forEach(function (habit) {
+        const li = document.createElement('li');
+        li.className = 'habit-item' + (habit.done ? ' done' : '');
+
+        const mainDiv = document.createElement('div');
+        mainDiv.className = 'habit-main';
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'habit-info';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'habit-title';
+        titleEl.textContent = habit.title; // Безопасный вывод через textContent
+
+        const rewardEl = document.createElement('span');
+        rewardEl.className = 'habit-reward';
+        rewardEl.textContent = '+' + habit.xp + ' XP';
+
+        infoDiv.appendChild(titleEl);
+        infoDiv.appendChild(rewardEl);
+        mainDiv.appendChild(infoDiv);
+
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'habit-actions';
+
+        // Отдельная кнопка выполнения
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'btn-action btn-toggle';
+        toggleBtn.textContent = habit.done ? '✓ Выполнено' : 'Выполнить';
+        toggleBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          toggleHabit(habit.id);
+        });
+
+        // Кнопка редактирования (Pro)
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn-action btn-edit';
+        editBtn.textContent = 'Изменить';
+        editBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          editHabit(habit.id);
+        });
+
+        // Отдельная кнопка удаления (не переключает выполнение)
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-action btn-delete';
+        deleteBtn.textContent = 'Удалить';
+        deleteBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          deleteHabit(habit.id);
+        });
+
+        actionsDiv.appendChild(toggleBtn);
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(deleteBtn);
+
+        li.appendChild(mainDiv);
+        li.appendChild(actionsDiv);
+        habitList.appendChild(li);
+      });
+    }
+
+    // ===== ПЕРЕКЛЮЧЕНИЕ ТЕМЫ (КАК В ПРАКТИКЕ №1) =====
+    const themes = ['light', 'dark', 'auto'];
+    const themeIcons = { light: '☀️', dark: '🌙', auto: '💻' };
+    let currentTheme = 'auto';
+
+    try {
+      const savedTheme = localStorage.getItem('questflow_theme');
+      if (themes.includes(savedTheme)) {
+        currentTheme = savedTheme;
+      }
+    } catch (e) {}
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      if (theme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      } else if (theme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      themeToggle.textContent = themeIcons[theme];
+      try {
+        localStorage.setItem('questflow_theme', theme);
+      } catch (e) {}
+    }
+
+    applyTheme(currentTheme);
+
+    themeToggle.addEventListener('click', function () {
+      const nextIndex = (themes.indexOf(currentTheme) + 1) % themes.length;
+      applyTheme(themes[nextIndex]);
+    });
+
+    // ===== СОБЫТИЯ ФОРМЫ И ФИЛЬТРОВ =====
+    habitForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (addHabit(habitInput.value)) {
+        habitInput.value = '';
+        habitInput.focus();
+      }
+    });
+
+    filterButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setFilter(btn.dataset.filter);
+      });
+    });
+
+    // ===== ИНИЦИАЛИЗАЦИЯ (ЗАГРУЗКА ДО ПЕРВОЙ ОТРИСОВКИ) =====
+    habits = loadHabits();
+    xp = loadXp();
+    renderHabits();
+  </script>
+</body>
+</html>
